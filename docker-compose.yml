@@ -1,0 +1,13 @@
+# One command starts the whole environment:  docker compose up -d --build
+# The "cluster" container has MPI, Ray and Spark installed. Workers are
+# separate PROCESSES (mpirun -n N, Ray workers, Spark local[N] cores).
+services:
+  cluster:
+    build: .
+    container_name: scx61-sentiment
+    hostname: master
+    volumes:
+      - .:/app
+    working_dir: /app
+    shm_size: "2gb"        # Ray needs shared memory
+    command: ["sleep", "infinity"]
