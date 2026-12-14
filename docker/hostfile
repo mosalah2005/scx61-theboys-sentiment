@@ -1,0 +1,6 @@
+# MPI hostfile: one rank (slot) per container.
+# mpirun -n 4 --hostfile docker/hostfile ...  -> rank0=master, rank1=worker1, ...
+master slots=1
+worker1 slots=1
+worker2 slots=1
+worker3 slots=1

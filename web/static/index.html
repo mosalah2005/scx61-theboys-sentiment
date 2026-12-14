@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentiment Cluster · SCx61</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div>
+      <h1>Sentiment Cluster</h1>
+      <p>SCx61 Distributed Computing · same job on <b>MPI</b>, <b>Ray</b> and <b>Spark</b> across 4 containers</p>
+    </div>
+  </div>
+  <div class="health" id="health" title="Container health (refreshes every 10 s)"></div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="live">Live run</button>
+  <button class="tab" data-tab="compare">Compare <span class="badge" id="cmpBadge" hidden></span></button>
+  <button class="tab" data-tab="bench">Benchmarks</button>
+  <button class="tab" data-tab="try">Try a review</button>
+  <button class="tab" data-tab="history">History</button>
+</nav>
+
+<main>
+<!-- ============================ LIVE ============================ -->
+<section class="panel-grid" id="tab-live">
+  <aside class="card controls">
+    <h2>1 · Tool</h2>
+    <div class="seg" id="implSeg">
+      <button data-impl="serial">Serial</button>
+      <button data-impl="mpi" class="on">MPI</button>
+      <button data-impl="ray">Ray</button>
+      <button data-impl="spark">Spark</button>
+    </div>
+    <p class="hint" id="implHint"></p>
+
+    <h2>2 · Workers <span class="muted">(containers)</span></h2>
+    <div class="seg" id="workerSeg">
+      <button data-w="1">1</button><button data-w="2">2</button>
+      <button data-w="3">3</button><button data-w="4" class="on">4</button>
+    </div>
+
+    <h2>3 · Data</h2>
+    <select id="dataset"></select>
+    <div class="gen">
+      <input id="genN" type="number" min="100" max="1000000" step="1000" value="50000" aria-label="number of reviews">
+      <button id="genBtn" class="ghost">Generate</button>
+    </div>
+
+    <button id="runBtn" class="primary">Run</button>
+    <button id="cmpBtn" class="ghost wide">Run all 4 &amp; check results match</button>
+    <p class="busy" id="busy" hidden></p>
+  </aside>
+
+  <div class="stage-col">
+    <div class="card stage-card">
+      <div class="stage-head">
+        <div>
+          <span class="tool-chip" id="stageTool">MPI</span>
+          <span class="muted" id="stageCmd">ready</span>
+        </div>
+        <div class="legend">
+          <span><i class="dot in"></i>chunk in</span>
+          <span><i class="dot out"></i>result out</span>
+        </div>
+      </div>
+      <div class="overall"><div id="overallBar"></div></div>
+      <svg id="stage" viewBox="0 0 900 470" role="img" aria-label="Data flow between the master and the worker containers"></svg>
+    </div>
+
+    <div class="card result" id="result">
+      <div class="r-main">
+        <div class="r-stat"><span class="k">Time</span><span class="v" id="rTime">–</span></div>
+        <div class="r-stat"><span class="k">Reviews</span><span class="v" id="rN">–</span></div>
+        <div class="r-stat"><span class="k">Throughput</span><span class="v" id="rTput">–</span></div>
+        <div class="r-stat"><span class="k">Ran on</span><span class="v small" id="rNodes">–</span></div>
+      </div>
+      <div class="sentbar" id="sentbar">
+        <div class="pos" style="width:0"></div><div class="neu" style="width:0"></div><div class="neg" style="width:0"></div>
+      </div>
+      <div class="sentkey" id="sentkey"></div>
+      <pre class="error" id="err" hidden></pre>
+    </div>
+  </div>
+
+  <aside class="card log-card">
+    <div class="log-head">
+      <h2>Traffic</h2>
+      <div class="seg mini" id="logSeg">
+        <button data-log="traffic" class="on">in / out</button>
+        <button data-log="console">console</button>
+      </div>
+    </div>
+    <ol class="log" id="traffic"></ol>
+    <ol class="log console" id="console" hidden></ol>
+  </aside>
+</section>
+
+<!-- ============================ COMPARE ============================ -->
+<section id="tab-compare" hidden>
+  <div class="card">
+    <h2>Correctness: every tool must give exactly the serial counts</h2>
+    <p class="muted">Press <b>Run all 4 &amp; check results match</b> on the Live tab. Serial is the reference; MPI, Ray and Spark pass only if pos, neg and neu are identical.</p>
+    <div id="cmpVerdict" class="verdict" hidden></div>
+    <table class="tbl" id="cmpTable">
+      <thead><tr><th>Tool</th><th>Workers</th><th>pos</th><th>neg</th><th>neu</th><th>Time</th><th></th><th>Containers</th><th>Status</th></tr></thead>
+      <tbody><tr><td colspan="9" class="muted">No comparison yet.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================ BENCH ============================ -->
+<section id="tab-bench" hidden>
+  <div class="bench-grid">
+    <div class="card">
+      <h2>Speedup = T(1 worker) / T(N workers)</h2>
+      <svg id="benchChart" viewBox="0 0 560 330" role="img" aria-label="Speedup chart"></svg>
+      <table class="tbl" id="benchTable"><tbody><tr><td class="muted">No benchmark yet.</td></tr></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Run the benchmark</h2>
+      <p class="muted">1, 2 and 4 workers × N runs for every tool (median is used). Writes <code>benchmarks/results.csv</code>, <code>summary.csv</code> and <code>docs/speedup.png</code>. On 200k reviews this takes several minutes.</p>
+      <label class="field">Data <select id="benchData"></select></label>
+      <label class="field">Runs each <input id="benchRuns" type="number" min="1" max="5" value="3"></label>
+      <button id="benchBtn" class="primary">Start benchmark</button>
+      <ol class="log console" id="benchLog"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ TRY ============================ -->
+<section id="tab-try" hidden>
+  <div class="card try">
+    <h2>How VADER labels one review</h2>
+    <p class="muted">The same classifier and thresholds every worker uses: compound ≥ 0.05 → positive, ≤ −0.05 → negative, otherwise neutral.</p>
+    <textarea id="tryText" rows="4">The coffee arrived fresh and tastes amazing. I would definitely buy it again!</textarea>
+    <button id="tryBtn" class="primary">Analyze</button>
+    <div class="gauge" id="gauge">
+      <div class="track"><span class="z neg"></span><span class="z neu"></span><span class="z pos"></span><i id="needle"></i></div>
+      <div class="ticks"><span>−1</span><span>−0.05</span><span>0.05</span><span>+1</span></div>
+    </div>
+    <div class="try-out" id="tryOut"></div>
+  </div>
+</section>
+
+<!-- ============================ HISTORY ============================ -->
+<section id="tab-history" hidden>
+  <div class="card">
+    <h2>Past runs</h2>
+    <table class="tbl" id="histTable"><tbody></tbody></table>
+  </div>
+</section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

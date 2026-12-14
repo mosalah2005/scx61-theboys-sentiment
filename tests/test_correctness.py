@@ -5,11 +5,12 @@ Prints PASS / FAIL per version and exits with code 1 if anything fails.
 """
 import argparse
 import json
-import os
 import subprocess
 import sys
+from pathlib import Path
 
-MPIRUN = os.environ.get("MPIRUN", "mpirun --allow-run-as-root --oversubscribe")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from runner import command  # noqa: E402
 
 
 def run(cmd):
@@ -27,22 +28,19 @@ def main():
     a = p.parse_args()
     w = a.workers
 
-    serial = run(f"{sys.executable} src/serial/sentiment_serial.py --data {a.data}")
+    serial = run(command("serial", 1, a.data))
     ref = (serial["pos"], serial["neg"], serial["neu"])
     print(f"serial   : pos={ref[0]} neg={ref[1]} neu={ref[2]}  (n={serial['n']})")
 
-    versions = {
-        "mpi":   f"{MPIRUN} -n {w} {sys.executable} src/distributed/mpi/sentiment_mpi.py --data {a.data}",
-        "ray":   f"{sys.executable} src/distributed/ray/sentiment_ray.py --data {a.data} --workers {w}",
-        "spark": f"{sys.executable} src/distributed/spark/sentiment_spark.py --data {a.data} --workers {w}",
-    }
+    versions = {name: command(name, w, a.data) for name in ("mpi", "ray", "spark")}
     ok = True
     for name, cmd in versions.items():
         r = run(cmd)
         got = (r["pos"], r["neg"], r["neu"])
         status = "PASS" if got == ref and r["n"] == serial["n"] else "FAIL"
         ok &= status == "PASS"
-        print(f"{name:9}: pos={got[0]} neg={got[1]} neu={got[2]}  -> {status}")
+        where = ",".join(r.get("nodes", []))
+        print(f"{name:9}: pos={got[0]} neg={got[1]} neu={got[2]}  -> {status}   [{where}]")
     print("ALL PASS" if ok else "SOME FAILED")
     sys.exit(0 if ok else 1)
 

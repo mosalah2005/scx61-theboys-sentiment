@@ -2,7 +2,8 @@
 
 | Name | GitHub handle | Parts owned | Agreed % |
 |------|---------------|-------------|----------|
-| Mohamed Salah Abdelfattah Mahmoud | @mosalah2005 | Repo, Docker, serial baseline, MPI version | 50% |
-| Mohamed Emad Ahmed Saleh | @TODO | Ray + Spark versions, correctness test, benchmarks | 50% |
+| Mohamed Salah Abdelfattah Mahmoud | @mosalah2005 | Repo and Git, Docker 4-container cluster (`docker-compose.yml`, `Dockerfile`, `docker/`: SSH, hostfile, Ray/Spark start-up), serial baseline, MPI version | 34% |
+| Mohamed Emad Ahmed Saleh | - | Ray version, Spark version, shared classifier (`src/sentiment_common.py`), correctness test (`tests/`) | 33% |
+| Galal Ayman Galal | - | Web dashboard (`web/`), benchmarks and results analysis (`benchmarks/`, README results), architecture diagram, slides, failure log | 33% |
 
-Edit this table to match what each of you really did (the Git history must match it).
+Every member can explain every part of the project; each one presents the parts they own.

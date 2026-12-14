@@ -8,3 +8,10 @@ __pycache__/
 .venv/
 spark-warehouse/
 metastore_db/
+
+# dashboard run history (generated)
+results/
+
+
+# Ray cluster secret token (created by the master container)
+.ray_cluster/

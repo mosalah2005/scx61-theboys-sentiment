@@ -14,11 +14,12 @@ print(med.round(3).to_string(index=False))
 
 plt.figure(figsize=(6, 4))
 workers = sorted(med.workers.unique())
+colors = {"mpi": "#d98a0b", "ray": "#7a63f0", "spark": "#e8602c"}
 for impl in ("mpi", "ray", "spark"):
     d = med[med.impl == impl]
-    plt.plot(d.workers, d.speedup, marker="o", label=impl)
+    plt.plot(d.workers, d.speedup, marker="o", label=impl, color=colors[impl], linewidth=2)
 plt.plot(workers, workers, "k--", label="ideal")
-plt.xlabel("workers"); plt.ylabel("speedup = T(1) / T(N)")
+plt.xticks(workers); plt.xlabel("workers (containers)"); plt.ylabel("speedup = T(1) / T(N)")
 plt.title("Sentiment analysis speedup"); plt.legend(); plt.grid(alpha=0.3)
 plt.tight_layout(); plt.savefig("docs/speedup.png", dpi=150)
 print("saved docs/speedup.png")

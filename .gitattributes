@@ -1,0 +1,4 @@
+# keep Linux line endings for files that run inside the containers (Windows checkouts)
+*.sh text eol=lf
+docker/* text eol=lf
+*.py text eol=lf

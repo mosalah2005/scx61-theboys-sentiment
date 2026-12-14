@@ -1,13 +1,64 @@
-# One command starts the whole environment:  docker compose up -d --build
-# The "cluster" container has MPI, Ray and Spark installed. Workers are
-# separate PROCESSES (mpirun -n N, Ray workers, Spark local[N] cores).
+# One command starts the whole 4-container cluster:  docker compose up -d --build
+#
+#   master   : coordinator (MPI rank 0, Ray head, Spark master) + web dashboard
+#   worker1-3: compute nodes
+# Every container is also a compute node with 1 CPU -> 1 to 4 workers.
+# All four mount the same project folder at /app, so they run the same code.
+# Dashboard: http://localhost:8000
+
+x-node: &node
+  build: .
+  image: scx61-sentiment:latest
+  volumes:
+    - .:/app
+  working_dir: /app
+  shm_size: "1gb"          # Ray's object store uses shared memory
+  networks: [cluster]
+  environment: &env
+    MPI_HOSTFILE: /app/docker/hostfile
+    RAY_ADDRESS: master:6379
+    SPARK_MASTER_URL: spark://master:7077
+    RAY_AUTH_TOKEN_PATH: /app/.ray_cluster/auth_token   # created by the master on first start
+    NODE_CPUS: "1"
+
 services:
-  cluster:
-    build: .
-    container_name: scx61-sentiment
+  master:
+    <<: *node
+    container_name: master
     hostname: master
-    volumes:
-      - .:/app
-    working_dir: /app
-    shm_size: "2gb"        # Ray needs shared memory
-    command: ["sleep", "infinity"]
+    environment:
+      <<: *env
+      ROLE: master
+    ports:
+      - "8000:8000"        # web dashboard
+
+  worker1:
+    <<: *node
+    container_name: worker1
+    hostname: worker1
+    environment:
+      <<: *env
+      ROLE: worker
+    depends_on: [master]
+
+  worker2:
+    <<: *node
+    container_name: worker2
+    hostname: worker2
+    environment:
+      <<: *env
+      ROLE: worker
+    depends_on: [master]
+
+  worker3:
+    <<: *node
+    container_name: worker3
+    hostname: worker3
+    environment:
+      <<: *env
+      ROLE: worker
+    depends_on: [master]
+
+networks:
+  cluster:
+    name: scx61-cluster
